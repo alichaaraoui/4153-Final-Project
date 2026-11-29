@@ -1,0 +1,87 @@
+{
+  "run_id": "d04567b3ef5744a88b2faa4cbdae3938",
+  "model": {
+    "model": "hist_gradient_boosting",
+    "params": {
+      "learning_rate": 0.010236994778513888,
+      "max_iter": 450,
+      "max_leaf_nodes": 7,
+      "min_samples_leaf": 156,
+      "l2_regularization": 0.001074986740076156,
+      "max_features": 0.3668268615442302
+    }
+  },
+  "calibration": "isotonic",
+  "threshold": 0.075,
+  "costs": {
+    "approve_defaulter": 10,
+    "reject_good": 1
+  },
+  "features": [
+    "DAYS_EMPLOYED",
+    "OWN_CAR_AGE",
+    "EXT_SOURCE_1",
+    "EXT_SOURCE_2",
+    "EXT_SOURCE_3"
+  ],
+  "n_features": 5,
+  "cv_auc_mean": 0.7375045353843879,
+  "cv_auc_std": 0.01985978839980847,
+  "valid": {
+    "valid_auc": 0.7224841816789586,
+    "valid_auc_ci_low": 0.6618790323439453,
+    "valid_auc_ci_high": 0.7817004671760531,
+    "valid_pr_auc": 0.2037078344526454,
+    "valid_ks": 0.3590187939117936,
+    "cost_at_threshold": 0.576,
+    "cost_at_0.5": 0.81,
+    "cost_approve_all": 0.81,
+    "cost_reject_all": 0.919,
+    "reject_rate": 0.393
+  },
+  "calibration_valid": {
+    "before": {
+      "brier": 0.07032459388868817,
+      "mean_predicted": 0.08019032517449004,
+      "default_rate": 0.081
+    },
+    "after": {
+      "brier": 0.06998446788722379,
+      "mean_predicted": 0.08117796191174444,
+      "default_rate": 0.081
+    }
+  },
+  "latency_p50_ms": 34.023375490505714,
+  "latency_p95_ms": 37.847787511418574,
+  "model_size_kb": 396.203125,
+  "compare_to": {
+    "run": "tree_tuned",
+    "spec": {
+      "model": "decision_tree",
+      "params": {
+        "max_depth": 5,
+        "min_samples_leaf": 50
+      }
+    },
+    "n_features": 164,
+    "valid_auc": 0.7026222813310227,
+    "valid_auc_ci_low": 0.6449916938193654,
+    "valid_auc_ci_high": 0.7558285869565218,
+    "valid_pr_auc": 0.1589100068049007,
+    "valid_ks": 0.33933825011082897,
+    "latency_p50_ms": 5.731312499847263,
+    "latency_p95_ms": 6.048531554552028,
+    "model_size_kb": 17.69140625,
+    "auc_diff": 0.01986190034793589,
+    "auc_diff_ci": [
+      -0.04295759418192217,
+      0.08517996597342253
+    ]
+  },
+  "registered": {
+    "name": "credit-risk",
+    "version": "1",
+    "alias": "staging",
+    "uri": "models:/credit-risk@staging"
+  }
+}
