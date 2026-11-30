@@ -16,5 +16,5 @@ window_minutes: 60         # the check looks at the predictions of the last 60 m
 cooldown_hours: 6          # after starting a retrain, do not start another for this long
 
 top_features: 20           # watch your 20 most important features (SHAP, Week 6) ...
-extra_features: [AMT_INCOME_TOTAL, EXT_SOURCE_3]         # ... plus these. TODO(student): add the features your Week 6
+extra_features: [EXT_SOURCE_3]         # ... plus these. TODO(student): add the features your Week 6
                            # diagnosis found in batch 2, by name, for example [A, B]

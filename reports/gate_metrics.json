@@ -1,7 +1,7 @@
 {
-  "created": "2026-11-30T19:40:00+00:00",
-  "git_commit": "bc967da",
-  "code_fingerprint": "30c83baed34ad773",
+  "created": "2026-11-30T19:53:29+00:00",
+  "git_commit": "35ae4b9-dirty",
+  "code_fingerprint": "0df765793f4463cf",
   "data_version": "b2c3ac925963",
   "model": {
     "model": "hist_gradient_boosting",
