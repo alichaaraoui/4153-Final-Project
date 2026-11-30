@@ -14,7 +14,7 @@ substitutions:
 steps:
   # 1. The data, and which model folder the live service loads right now (the champion).
   - id: data
-    name: gcr.io/google.com/cloudsdktool/cloud-sdk:latest
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     entrypoint: bash
     args:
       - -c
@@ -25,7 +25,7 @@ steps:
         gcloud storage cp gs://${_BUCKET}/training/store_extension.parquet \
           gs://${_BUCKET}/training/labels.parquet data/production/
         gcloud run services describe ${_SERVICE} --region=${_REGION} --format=json \
-          | python3 -c "import json,sys; env=json.load(sys.stdin)['spec']['template']['spec']['containers'][0].get('env',[]); print(next(e['value'] for e in env if e['name']=='MODEL_BUCKET'))" \
+          | grep -A1 '"name": "MODEL_BUCKET"' | grep '"value"' | sed -E 's/.*"value": "([^"]+)".*/\1/' \
           > data/cloudretrain/champion.txt
         echo "Champion folder: $$(cat data/cloudretrain/champion.txt)"
 
