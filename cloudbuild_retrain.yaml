@@ -14,7 +14,7 @@ substitutions:
 steps:
   # 1. The data, and which model folder the live service loads right now (the champion).
   - id: data
-    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:latest
     entrypoint: bash
     args:
       - -c
