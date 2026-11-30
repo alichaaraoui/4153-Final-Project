@@ -70,7 +70,6 @@ def window_stats(reference: dict[str, Any], records: list[dict[str, Any]]) -> di
             "score_psi": round(psi_from_shares(reference["score"]["shares"], scores), 4)}
 
 
-# TODO(student)
 def alerts(stats: dict[str, Any], thresholds: dict[str, Any]) -> list[str]:
     """Every alert that fires for this window; an empty list means all is well.
 
@@ -91,7 +90,28 @@ def alerts(stats: dict[str, Any], thresholds: dict[str, Any]) -> list[str]:
            ``missing_increase``: ``f"{name}: missing {ref:.0%} -> {now:.0%}"``.
         4. If ``score_psi`` is at least ``score_psi_alert``: ``f"scores: PSI {psi:.2f}"``.
     """
-    raise NotImplementedError("TODO(student): which alerts fire")
+    if stats["requests"] < thresholds["min_requests"]:
+        return []
+
+    features = sorted(stats["features"].items())
+    messages: list[str] = []
+    for name, feature in features:
+        psi = feature["psi"]
+        if psi >= thresholds["psi_alert"]:
+            messages.append(f"{name}: PSI {psi:.2f}")
+
+    for name, feature in features:
+        ref = feature["missing_ref"]
+        now = feature["missing_now"]
+        # Remove subtraction noise from the shares reported by window_stats.
+        if round(now - ref, 12) >= thresholds["missing_increase"]:
+            messages.append(f"{name}: missing {ref:.0%} -> {now:.0%}")
+
+    score_psi = stats["score_psi"]
+    if score_psi >= thresholds["score_psi_alert"]:
+        messages.append(f"scores: PSI {score_psi:.2f}")
+
+    return messages
 
 
 # PROVIDED
