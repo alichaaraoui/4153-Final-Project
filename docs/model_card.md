@@ -1,6 +1,11 @@
 # Model card: credit-risk
 
 Team: T Triple A · Week 7 final
+Team: T Triple A · Last updated: 2026-12-02
+
+**In one sentence:** this model estimates the chance that a loan applicant will have trouble
+repaying, and suggests "approve" or "reject". It is a course project trained on 4,000 historical
+applicants. It is **not ready to make real lending decisions** (see Fairness and Limitations).
 
 ## Model details
 
@@ -233,6 +238,43 @@ quality gate passes and the recent cost satisfies the promotion rule.
 To roll back, point Cloud Run's `MODEL_BUCKET` at the previous versioned folder and verify
 the version and threshold through `/model-info`. The course drill temporarily loaded v3
 and switched back to v1. This switch reuses the existing container image.
+
+## Week 7: outcomes, the challenger, and the automated loop
+
+**Real performance once outcomes arrived** (`docs/decision_record.md`):
+
+| Applicants | Default rate | AUC | Cost per applicant | Bad rate among approved |
+|---|---|---|---|---|
+| validation | 8.1% | 0.722 | 0.576 | 4.0% |
+| batch 1 (live) | 9.9% | 0.708 | 0.697 | 6.0% |
+| batch 2 (live) | 16.1% | 0.679 | 0.891 | 9.9% |
+
+On batch 2 defaults doubled while the mean score barely moved (0.081 to 0.088): the ranking
+held up, but the scores were far too low for that population.
+
+**The challenger.** Trained with the same recipe on the 4,000 training applicants plus 1,436
+labeled production applicants (564 held out as a recent slice). It was slightly better on
+three of four numbers (recent-slice cost 0.734 against 0.745), but every 95% interval of the
+difference included zero. Our gate failed it on cost (0.566 above the 0.537 ceiling).
+
+**The decision: keep version 1.** We followed our rule. We also found that the gate's cost
+ceiling came from the 164-feature model and that the serving champion (0.576) would fail it
+too; we will fix that in a separate, reviewed change. The automated pipeline repeated the
+same decision in the cloud (challengers `v3` to `v6`, all kept).
+
+**The monitoring loop now runs on its own** (`docs/automation.md`): every hour Cloud
+Scheduler calls a private drift-check function that compares the last hour of predictions
+with the training data. Alerts: a watched feature's PSI of at least 0.25, its missing share
+up 10 points or more, or a score PSI of at least 0.10, with at least 100 predictions. An alert
+writes a `drift_alert` warning and starts a retrain, at most once every 6 hours; the new
+model is deployed only if the gate and our decision rule say promote. On December 2,
+replayed batch-2 traffic fired `EXT_SOURCE_3: missing 20% -> 37%` and started a retrain
+automatically; it was kept. Income is not watched because the model does not use it.
+
+**What this changes for users of the model:** none of the limits above are lifted. The
+version serving is still version 1, and batch 2 showed that its probabilities can be too low
+when the applicant population changes, so they should be recalibrated on recent outcomes
+before any real use.
 
 ## Limitations
 
