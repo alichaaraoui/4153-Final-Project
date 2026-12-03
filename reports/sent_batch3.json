@@ -1,0 +1,12 @@
+{
+  "batch": 3,
+  "url": "https://credit-risk-api-685424255950.us-central1.run.app",
+  "sent": 1000,
+  "drift_income": 0.7,
+  "ok": 1000,
+  "statuses": {
+    "200": 1000
+  },
+  "seconds": 56.9,
+  "sent_at": "2026-12-02T19:55:40+00:00"
+}
