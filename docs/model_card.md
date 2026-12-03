@@ -1,5 +1,6 @@
 # Model card: credit-risk
 
+Team: T Triple A · Week 7 final
 Team: T Triple A · Last updated: 2026-12-02
 
 **In one sentence:** this model estimates the chance that a loan applicant will have trouble
@@ -15,7 +16,7 @@ applicants. It is **not ready to make real lending decisions** (see Fairness and
 | Inputs | 5 features: `EXT_SOURCE_1`, `EXT_SOURCE_2`, `EXT_SOURCE_3` (three credit scores from outside sources), `DAYS_EMPLOYED` (time in the current job) and `OWN_CAR_AGE` (age of the applicant's car). Chosen by `python run.py prune` from 164 candidates |
 | Output | A probability of default between 0 and 1, and a decision: **reject** if the probability is 0.075 or higher, otherwise **approve** |
 | Threshold | 0.075. We assumed that approving someone who defaults costs 10 times more than rejecting someone who would have repaid. With that 10:1 ratio, rejecting is cheaper once the risk passes about 1 / (1 + 10) ≈ 0.09. We picked the exact value that gave the lowest cost on the training applicants' out-of-fold scores, not on the validation set |
-| Live service | https://credit-risk-api-685424255950.us-central1.run.app (`POST /predict`; see `docs/api.md`) on Google Cloud Run, project `credit-risk-ttriplea` |
+| Live service | Google Cloud Run, project `credit-risk-ttriplea`. [`/model-info`](https://credit-risk-api-685424255950.us-central1.run.app/model-info) confirmed champion v1, threshold 0.075 and data version `b2c3ac925963` on December 2, 2026. Cloud Run loads the champion from `models/v1/` in Cloud Storage. |
 | Owner | Team T Triple A (ITAI 4153, Fall 2026) |
 
 ## Intended use
@@ -101,6 +102,26 @@ defaulter more or less caught moves the catch rate by about 1.2 points. The AUC 
 better than the simple baseline or the tree by more than chance**. The training-set
 cross-validation AUC (0.738 ± 0.020) points the same way but was also used for tuning, so it is
 slightly optimistic.
+
+## Challenger and promotion decision
+
+The local challenger was v2. The December 2 Cloud Build run repeated the experiment and
+registered the cloud bundle as v6. Both used the champion's five features, gradient boosting
+settings and isotonic calibration. Training combined the original 4,000 rows with 1,436
+labeled course replay rows. Another 564 replay rows were held out for the recent comparison.
+The challenger's threshold was 0.090.
+
+| Evaluation slice | Champion v1 cost | Challenger cost | Difference (paired 95% CI) |
+|---|---:|---:|---:|
+| Original validation | 0.576 | 0.566 | −0.010 [−0.040, +0.027] |
+| Recent holdout | 0.745 | 0.734 | −0.011 [−0.110, +0.082] |
+
+**Decision: keep v1.** The challenger passed the AUC checks and all four model tests, but
+its validation cost of 0.566 exceeded the configured ceiling of 0.537. The decision JSON
+displays that ceiling rounded to 0.54. Both cost intervals include zero. The ceiling came
+from the 164-feature model, and v1 would also fail it. Review that gate separately before
+the next promotion decision. The cloud build logged `KEPT` and left v1 serving.
+See the [decision record](decision_record.md) for the comparison and build evidence.
 
 ## Explanations
 
@@ -191,7 +212,32 @@ the approval rate and score distribution against validation.
 | Approval rate or mean score | Approval rate more than 5 points from 60.7%, or mean score more than 0.03 from 0.081 | ML engineer and business owner |
 | Service errors | More than 2% of `/predict` calls failing in 5 minutes, or no logs for 5 minutes | Service owner and ML engineer |
 
-We cannot yet measure whether live decisions are right: repayment outcomes arrive months later.
+**Delayed outcomes.** Week 7 joined the API's course replay predictions to known labels.
+In batch 2 the observed payment-difficulty rate reached 16.1% while the mean predicted risk
+was 8.8%. Cost rose from 0.576 on validation to 0.891 per applicant in batch 2, even though
+score PSI stayed low. This replay shows why drift monitoring needs a separate outcome check.
+Real lender outcomes arrive later and were outside the scope of this project.
+See the [outcome report](../reports/retrain/outcomes.md).
+
+## Automated retraining and rollback
+
+The [Week 7 cloud setup](cloud_shell_week7_wednesday.md) schedules the drift check hourly.
+The function reads the previous 60 minutes of Cloud Run prediction logs and compares them
+with the exported reference. With at least 100 predictions, it alerts on feature PSI of
+0.25 or higher, a feature's missing share rising by at least 10 percentage points, or score
+PSI of 0.10 or higher. These are the implemented thresholds in
+[`config/alerts.yaml`](../config/alerts.yaml). The table above describes the broader Week 6
+monitoring proposals.
+
+On an alert the function logs `drift_alert` and requests a Cloud Build retrain, subject to a
+six-hour cooldown. The [build](../cloudbuild_retrain.yaml) reads the serving model folder and
+the prepared training data and labels from Cloud Storage, trains and evaluates the challenger,
+then uploads a versioned bundle and its decision. Cloud Run switches folders only when the
+quality gate passes and the recent cost satisfies the promotion rule.
+
+To roll back, point Cloud Run's `MODEL_BUCKET` at the previous versioned folder and verify
+the version and threshold through `/model-info`. The course drill temporarily loaded v3
+and switched back to v1. This switch reuses the existing container image.
 
 ## Week 7: outcomes, the challenger, and the automated loop
 
@@ -249,13 +295,23 @@ before any real use.
 
 **What we do not know yet:**
 
-- How well it performs on live applicants: we have no outcomes for them yet.
+- How well it performs on a real lender's applicants. The replay used historical labels.
+  A lender would need newer labeled data and would generally observe repayment only for
+  loans it issued.
 - Whether it is really better than the simple baseline: the difference is within the noise of
   81 validation defaulters.
 - Whether the 5 features cost accuracy: the same model on all 164 features had a lower
   validation cost (0.528 against 0.576), but we did not choose by validation.
 - How the decisions behave under a human-review step, since review cost and accuracy are not
   measured.
+- Whether the suspected `EXT_SOURCE_3` feed issue will recur. Retraining on affected rows may
+  teach the model a temporary missing-data pattern. Investigate the feed before reusing those
+  rows and test the model on a clean recent holdout.
+
+Before lender use, validate on newer labeled data, investigate false declines by age, and
+run the model in shadow mode so its scores can be reviewed without affecting loan decisions.
+Require a human to approve promotions and review what applicant data is logged, who can
+access it, and how long it is retained.
 
 ## Ethical considerations
 
